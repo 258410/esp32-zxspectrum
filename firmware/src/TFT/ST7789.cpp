@@ -130,6 +130,7 @@ ST7789::ST7789(gpio_num_t cs, gpio_num_t dc, gpio_num_t rst, gpio_num_t bl, int 
     delay(120);
     dmaWait();
     SEND_CMD_DATA(TFT_MADCTL, TFT_MAD_MY | TFT_MAD_MV | TFT_MAD_RGB);
+    dmaWait();
 
     Serial.println("ST7789 initialized");
 }

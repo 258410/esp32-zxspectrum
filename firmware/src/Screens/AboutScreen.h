@@ -80,12 +80,18 @@ private:
     uint64_t sdTotal = 0, sdUsed = 0;
     std::string sdInfo = "SD Card: ";
     
-    if (m_files->getSpace(sdTotal, sdUsed, StorageType::SD)) {
-      if (sdUsed == 0) {
-        // For SD cards, we might not have used space information
-        sdInfo += formatStorage(sdTotal) + " total";
+    Serial.printf("About: SD available=%d getSpace=%d\n",
+                  m_files->isAvailable(StorageType::SD),
+                  m_files->getSpace(sdTotal, sdUsed, StorageType::SD));
+    if (m_files->isAvailable(StorageType::SD)) {
+      if (m_files->getSpace(sdTotal, sdUsed, StorageType::SD)) {
+        if (sdUsed == 0) {
+          sdInfo += formatStorage(sdTotal) + " total";
+        } else {
+          sdInfo += formatStorage(sdUsed) + " used / " + formatStorage(sdTotal);
+        }
       } else {
-        sdInfo += formatStorage(sdUsed) + " used / " + formatStorage(sdTotal);
+        sdInfo += "Mounted (space unavailable)";
       }
     } else {
       sdInfo += "Not mounted";

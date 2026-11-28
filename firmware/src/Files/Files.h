@@ -143,7 +143,10 @@ private:
 
   bool isValidEntry()
   {
-    if (!(entry->d_type == DT_REG || (includeDirectories && entry->d_type == DT_DIR)))
+    // FAT/VFS implementations may report directory entries as DT_UNKNOWN.
+    // Treat unknown entries as files unless the caller explicitly includes directories.
+    if (!(entry->d_type == DT_REG || entry->d_type == DT_UNKNOWN ||
+          (includeDirectories && entry->d_type == DT_DIR)))
     {
       return false; // Not a file or directory
     }
@@ -427,6 +430,10 @@ public:
       return files;
     }
     std::string full_path = getPath(folder);
+    if (!full_path.empty() && full_path.back() != '/')
+    {
+      full_path += "/";
+    }
     std::cout << "Listing directory: " << full_path << " for files starting with " << prefix << std::endl;
     for (const std::string &extension : extensions)
     {
@@ -435,14 +442,6 @@ public:
 
     for (DirectoryIterator it(full_path, prefix, extensions, includeDirectories); it != DirectoryIterator(); ++it)
     {
-      if (it->d_type == DT_REG) {
-        // do we need a slash at the end of the path?
-        if (full_path[full_path.length() - 1] != '/')
-        {
-          full_path += "/";
-        }
-        std::string fullFilePath = full_path + it->d_name;
-      }
       files.push_back(FileInfoPtr(new FileInfo(StringUtils::upcase(it->d_name), it->d_name, full_path + it->d_name, it->d_type == DT_DIR)));
     }
     // sort the files - is this needed? Maybe they are already alphabetically sorted

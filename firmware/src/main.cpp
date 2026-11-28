@@ -72,6 +72,15 @@ void setup(void)
   pinMode(BOARD_POWERON, OUTPUT);
   digitalWrite(BOARD_POWERON, HIGH);
   #endif
+#if defined(TFT_CS)
+  pinMode(TFT_CS, OUTPUT);
+  digitalWrite(TFT_CS, HIGH);
+#endif
+#if defined(USE_SDCARD) && defined(SD_CARD_CS)
+  pinMode(SD_CARD_CS, OUTPUT);
+  digitalWrite(SD_CARD_CS, HIGH);
+#endif
+  delay(100);
   Serial.begin(115200);
   // for(int i = 0; i < 5; i++) {
   //   BusyLight bl;
@@ -108,7 +117,13 @@ void setup(void)
   ESP_ERROR_CHECK(spi_bus_initialize(TFT_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO));
   Serial.println("SPI initialized");
   #endif
-  // Files
+  #ifdef TFT_ST7789
+  Display *tft = new ST7789(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
+  #endif
+  #ifdef TFT_ILI9341
+  Display *tft = new ILI9341(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
+  #endif
+  // Initialize the shared-bus SD card only after the display has completed startup.
   SDCard *sdFileSystem = nullptr;
   #ifdef USE_SDCARD
     #ifdef USE_SDIO
@@ -128,15 +143,7 @@ void setup(void)
   FilesImplementation<FlashLittleFS> *spiffsFiles = new FilesImplementation<FlashLittleFS>(spiffsFileSystem);
 
   IFiles *files = new UnifiedStorage(spiffsFiles, sdFiles);
-  
   ISettings *settings = new Settings(spiffsFiles);
-
-  #ifdef TFT_ST7789
-  Display *tft = new ST7789(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
-  #endif
-  #ifdef TFT_ILI9341
-  Display *tft = new ILI9341(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
-  #endif
   HDMIDisplay *hdmiDisplay = nullptr; // new HDMIDisplay(GPIO_NUM_7);
   // navigation stack
   NavigationStack *navigationStack = new NavigationStack(tft, hdmiDisplay);

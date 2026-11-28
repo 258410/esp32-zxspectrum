@@ -97,7 +97,12 @@ TFTDisplay::TFTDisplay(gpio_num_t cs, gpio_num_t dc, gpio_num_t rst, gpio_num_t 
       .command_bits = 0,
       .address_bits = 0,
       .dummy_bits = 0,
-      .mode = 0, // SPI mode 0
+      .mode =
+#ifdef TFT_SPI_MODE
+          TFT_SPI_MODE,
+#else
+          0,
+#endif
       //.clock_source = SPI_CLK_SRC_DEFAULT,                   // Use the same frequency as the APB bus
       .duty_cycle_pos = 128,
       .cs_ena_pretrans = 0,
