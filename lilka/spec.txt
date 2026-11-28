@@ -1,0 +1,77 @@
+MCU: esp32 s3 n16 r8
+
+// IPS 1.69 280х240 ST7789
+TFT_CS 7
+HAS_SPI_TFT 1
+ST7789_CS TFT_CS
+ST7789_RS 15
+ST7789_SDA 17
+ST7789_SCK 18
+ST7789_RESET -1
+ST7789_MISO -1
+ST7789_BUSY -1
+ST7789_BL 46
+ST7789_SPI_HOST SPI3_HOST
+TFT_BL 46
+SPI_FREQUENCY 40000000
+SPI_READ_FREQUENCY 16000000
+TFT_HEIGHT 280
+TFT_WIDTH 240
+TFT_OFFSET_X 0
+TFT_OFFSET_Y -20
+TFT_OFFSET_ROTATION 0
+SCREEN_ROTATE
+SCREEN_TRANSITION_FRAMERATE 5
+BRIGHTNESS_DEFAULT 130
+USE_TFTDISPLAY 1
+
+// buttons
+UP 38
+DOWN 41
+LEFT 39
+RIGHT 40
+select gpio 0
+start gpio 4
+A 5
+B 6
+C 9
+D 10
+
+
+//buzzer
+PIN_BUZZER 11
+
+// power
+BATTERY_PIN 3
+ADC_MULTIPLIER 1.3
+ADC_CHANNEL ADC_CHANNEL_2
+
+// sd-card
+// HAS_SDCARD
+// SDCARD_USE_SPI1
+// SDCARD_CS 16
+// SPI_MISO  8
+// SPI_MOSI  17
+// SPI_SCK   18
+
+DAC MAX98357 :
+DIN 2
+LRCK=WCLK 1
+BCK 42
+
+// Firmware integration in this repository
+// Build with PlatformIO environment: lilka
+// Display: ST7789, 280x240 landscape, rotated 180 degrees, shifted 10 pixels right
+// Display SPI: SPI3_HOST, SCK 18, MOSI 17, MISO 8, CS 7, DC 15, backlight 46
+// SD card: enabled on the shared display SPI bus, CS 16
+// Audio: MAX98357 I2S, BCK 42, LRCK 1, DIN 2
+// Buttons use active-low inputs with pull-ups and 20 ms debounce:
+//   D-pad GPIO 38/41/39/40 -> joystick directions
+//   A GPIO 5 -> joystick fire; B GPIO 6 -> Enter
+//   Start GPIO 4 -> menu; Select/GPIO 0 also opens the menu
+//   C GPIO 9 and D GPIO 10 are currently unused
+// The Lilka firmware build uses 16 MB flash, QIO/OPI memory, and the project's
+// standard partitions. When flashing binaries directly, use bootloader 0x0,
+// partitions 0x8000, and firmware 0x10000. Keira OS installs firmware.bin only.
+// CI builds versioned Lilka bootloader, firmware, partitions, and version JSON
+// artifacts for workflow downloads and GitHub releases.

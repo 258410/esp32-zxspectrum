@@ -135,6 +135,7 @@ SDCard::SDCard(const char *mountPoint, gpio_num_t miso, gpio_num_t mosi, gpio_nu
 
   Serial.println("Initializing SD card");
 
+#ifndef SD_CARD_SHARE_SPI_BUS
   spi_bus_config_t bus_cfg = {
       .mosi_io_num = mosi,
       .miso_io_num = miso,
@@ -151,6 +152,7 @@ SDCard::SDCard(const char *mountPoint, gpio_num_t miso, gpio_num_t mosi, gpio_nu
     Serial.println("Failed to initialize bus.");
     return;
   }
+#endif
 
   // This initializes the slot without card detect (CD) and write protect (WP) signals.
   // Modify slot_config.gpio_cd and slot_config.gpio_wp if your board has these signals.
@@ -187,26 +189,37 @@ SDCard::SDCard(const char *mountPoint, gpio_num_t miso, gpio_num_t mosi, gpio_nu
 
 SDCard::~SDCard()
 {
-  // All done, unmount partition and disable SDMMC or SPI peripheral
-  esp_vfs_fat_sdcard_unmount(m_mountPoint.c_str(), m_card);
-  //deinitialize the bus after all devices are removed
+  if (_isMounted)
+  {
+    esp_vfs_fat_sdcard_unmount(m_mountPoint.c_str(), m_card);
+  }
+#ifndef SD_CARD_SHARE_SPI_BUS
   spi_bus_free(spi_host_device_t(m_host.slot));
+#endif
 }
 
 bool SDCard::writeSectors(uint8_t *src, size_t start_sector, size_t sector_count) {
   xSemaphoreTake(m_mutex, portMAX_DELAY);
+#ifndef SD_CARD_DISABLE_GPIO2_ACTIVITY
   digitalWrite(GPIO_NUM_2, HIGH);
+#endif
   esp_err_t res = sdmmc_write_sectors(m_card, src, start_sector, sector_count);
+#ifndef SD_CARD_DISABLE_GPIO2_ACTIVITY
   digitalWrite(GPIO_NUM_2, LOW);
+#endif
   xSemaphoreGive(m_mutex);
   return res == ESP_OK;
 }
 
 bool SDCard::readSectors(uint8_t *dst, size_t start_sector, size_t sector_count) {
   xSemaphoreTake(m_mutex, portMAX_DELAY);
+#ifndef SD_CARD_DISABLE_GPIO2_ACTIVITY
   digitalWrite(GPIO_NUM_2, HIGH);
+#endif
   esp_err_t res = sdmmc_read_sectors(m_card, dst, start_sector, sector_count);
+#ifndef SD_CARD_DISABLE_GPIO2_ACTIVITY
   digitalWrite(GPIO_NUM_2, LOW);
+#endif
   xSemaphoreGive(m_mutex);
   return res == ESP_OK;
 }

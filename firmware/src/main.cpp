@@ -32,6 +32,7 @@
 #include "Input/Nunchuck.h"
 #include "Input/AdafruitSeeSaw.h"
 #include "Input/TDeckKeyboard.h"
+#include "Input/LilkaButtons.h"
 #include "TFT/TFTDisplay.h"
 #include "TFT/ST7789.h"
 #include "TFT/ILI9341.h"
@@ -51,6 +52,11 @@
 #include "SerialInterface/Messages/DeleteFile.h"
 #include "SerialInterface/Messages/MakeDirectory.h"
 #include "SerialInterface/Messages/RenameFile.h"
+
+extern "C" bool verifyRollbackLater()
+{
+  return true;
+}
 
 void SerialInterfaceTask(void *arg) {
   PacketHandler *packetHandler = (PacketHandler *) arg;
@@ -99,7 +105,7 @@ void setup(void)
       //.isr_cpu_id = ESP_INTR_CPU_AFFINITY_1,
       .intr_flags = 0,
   };
-  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO));
+  ESP_ERROR_CHECK(spi_bus_initialize(TFT_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO));
   Serial.println("SPI initialized");
   #endif
   // Files
@@ -189,6 +195,14 @@ void setup(void)
                                                 [&](SpecKeys key)
                                                 { navigationStack->pressKey(key); });
   tDeckKeyboard->start();
+#endif
+#ifdef LILKA_BUTTONS
+  LilkaButtons *lilkaButtons = new LilkaButtons(
+      [&](SpecKeys key, bool down)
+      { navigationStack->updateKey(key, down); },
+      [&](SpecKeys key)
+      { navigationStack->pressKey(key); });
+  lilkaButtons->start();
 #endif
   if (audioOutput) {
     audioOutput->start(15625);

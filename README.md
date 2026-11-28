@@ -26,8 +26,18 @@ To add a new board make a copy of an existing board section in the file and modi
 - ESP32 Rainbow
 - Cheap Yellow Display (CYD)
 - LilyGo T-Deck
+- Lilka
 
-Pretty much any ESP32 board should work, you just need a 320x240 TFT display and either an I2S amplifier or speaker driven with a transistor. If you don't have any sound output options, then just specify a dummy pin for the buzzer.
+The Lilka PlatformIO environment is `lilka`. It supports the D-pad as joystick
+directions, A as joystick fire, B as Enter, and Start as the menu button. Select
+uses GPIO0 to open the menu; C and D are currently unassigned. Its display is
+rotated 180 degrees and shifted 10 pixels to the right. The spec does not enable
+its SD card by default; this build enables it on the shared display SPI bus.
+When flashing the three Lilka binary images directly, use address `0x0` for the
+bootloader, `0x8000` for partitions, and `0x10000` for firmware. If installing
+through Keira OS, use only the firmware image.
+
+Pretty much any ESP32 board should work, you just need a supported landscape TFT display (Lilka uses 280x240) and either an I2S amplifier or speaker driven with a transistor. If you don't have any sound output options, then just specify a dummy pin for the buzzer.
 
 ## Input
 
