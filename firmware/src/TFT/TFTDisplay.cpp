@@ -227,7 +227,8 @@ void TFTDisplay::setWindow(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
   const int32_t shiftedX0 = x0 + TFT_X_OFFSET;
   const int32_t shiftedX1 = x1 + TFT_X_OFFSET;
   const int32_t clippedX0 = std::max<int32_t>(0, shiftedX0);
-  const int32_t clippedX1 = std::min<int32_t>(width() - 1, shiftedX1);
+  const int32_t maxControllerX = width() + std::max<int32_t>(TFT_X_OFFSET, 0) - 1;
+  const int32_t clippedX1 = std::min<int32_t>(maxControllerX, shiftedX1);
   const int32_t clippedY0 = std::max<int32_t>(0, y0);
   const int32_t clippedY1 = std::min<int32_t>(height() - 1, y1);
 

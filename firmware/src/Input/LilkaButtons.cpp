@@ -66,10 +66,10 @@ void LilkaButtons::readButtons()
              now - startCandidateChangedAt >= 20)
     {
       startPressed = startCandidatePressed;
-      m_keyEvent(SPECKEY_MENU, startPressed);
+      m_keyEvent(SPECKEY_2, startPressed);
       if (startPressed)
       {
-        m_keyPressedEvent(SPECKEY_MENU);
+        m_keyPressedEvent(SPECKEY_2);
       }
     }
 

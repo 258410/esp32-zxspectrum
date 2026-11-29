@@ -60,18 +60,66 @@ LRCK=WCLK 1
 BCK 42
 
 // Firmware integration in this repository
-// Build with PlatformIO environment: lilka
-// Display: ST7789, 280x240 landscape, rotated 180 degrees, shifted 10 pixels right
-// Display SPI: SPI3_HOST, SCK 18, MOSI 17, MISO 8, CS 7, DC 15, backlight 46
-// SD card: enabled on the shared display SPI bus, CS 16
+// Work recorded for 2026-11-29:
+// - Configured the display as 280x240 and adjusted its controller X offset to +20
+//   to correct the horizontal placement. Confirm alignment on the physical panel.
+// - Shortened picker headers as needed to fit the 280-pixel display width.
+// - Mapped Lilka C (GPIO 9) to volume down and D (GPIO 10) to volume up.
+//   These are dedicated volume actions and refresh the emulator menu indicator.
+// - Increased I2S sample peak scaling from 5000 to 16000 for louder output,
+//   while retaining headroom below signed 16-bit clipping.
+// - Mapped Start (GPIO 4) to Spectrum key 2 (snapshot action from emulator menu).
+//   Select (GPIO 0) remains the emulator menu toggle.
+// - Left the SD-card shared-SPI setup commented out pending validation.
+// - Uploaded the current firmware/data LittleFS image to Lilka on COM4.
+//   PlatformIO's uploadfs failed on the long Jane Jelly filename; the bundled
+//   mklittlefs tool created a verified image, then esptool wrote it at 0x210000.
+// Display: ST7789, 280x240 landscape, rotated 180 degrees, +20 controller X offset
+// Display SPI: SPI2_HOST, SCK 18, MOSI 17, MISO 8, CS 7, DC 15, backlight 46
+// SD card: disabled in the Lilka PlatformIO environment; planned CS 16
 // Audio: MAX98357 I2S, BCK 42, LRCK 1, DIN 2
 // Buttons use active-low inputs with pull-ups and 20 ms debounce:
 //   D-pad GPIO 38/41/39/40 -> joystick directions
 //   A GPIO 5 -> joystick fire; B GPIO 6 -> Enter
-//   Start GPIO 4 -> menu; Select/GPIO 0 also opens the menu
-//   C GPIO 9 and D GPIO 10 are currently unused
+//   Start GPIO 4 -> Spectrum key 2 (save snapshot from emulator menu)
+//   Select/GPIO 0 opens or closes the emulator menu
+//   C GPIO 9 -> volume down; D GPIO 10 -> volume up
 // The Lilka firmware build uses 16 MB flash, QIO/OPI memory, and the project's
-// standard partitions. When flashing binaries directly, use bootloader 0x0,
-// partitions 0x8000, and firmware 0x10000. Keira OS installs firmware.bin only.
+// standard partitions. The firmware app is written at 0x10000. The data folder
+// is a separate LittleFS image written at 0x210000; it is not embedded in
+// firmware.bin. Rebuild and upload that image after changing firmware/data.
+//
+// Run these commands from the repository root in PowerShell. Replace COM4 with
+// the port shown by `pio device list`.
+// List connected serial devices:
+//   pio device list
+// Build Lilka firmware:
+//   pio run --project-dir firmware -e lilka
+// Flash firmware only (preserves the filesystem/game image):
+//   pio run --project-dir firmware -e lilka -t upload --upload-port COM4
+// Rebuild the LittleFS image from firmware/data and upload it:
+//   pio run --project-dir firmware -e lilka -t uploadfs --upload-port COM4
+// Optional destructive full-chip erase before flashing:
+//   pio run --project-dir firmware -e lilka -t erase --upload-port COM4
+// Then run the firmware upload command above; run uploadfs too if games are needed.
+//
+// Direct esptool commands (install once with `python -m pip install esptool`).
+// Replace COM4 with the port reported by `pio device list`.
+// Full firmware flash after building; this writes bootloader, partition table,
+// boot app, and application without erasing the filesystem partition:
+//   python -m esptool --chip esp32s3 --port COM4 --baud 460800 write_flash `
+//     0x0 firmware\.pio\build\lilka\bootloader.bin `
+//     0x8000 firmware\.pio\build\lilka\partitions.bin `
+//     0xe000 "$env:USERPROFILE\.platformio\packages\framework-arduinoespressif32\tools\partitions\boot_app0.bin" `
+//     0x10000 firmware\.pio\build\lilka\firmware.bin
+// Recreate the filesystem image from firmware/data (PowerShell from repo root):
+//   $mkfs = Join-Path $HOME '.platformio\packages\tool-mklittlefs\mklittlefs.exe'
+//   & $mkfs -c firmware\data -s 6221824 -p 256 -b 4096 firmware\.pio\build\lilka\littlefs.bin
+// Flash the filesystem image only (replaces files in the LittleFS partition):
+//   python -m esptool --chip esp32s3 --port COM4 --baud 460800 write_flash `
+//     0x210000 firmware\.pio\build\lilka\littlefs.bin
+// Destructive full erase using esptool (then flash firmware and filesystem again):
+//   python -m esptool --chip esp32s3 --port COM4 erase_flash
+// Keira OS installs firmware.bin only.
 // CI builds versioned Lilka bootloader, firmware, partitions, and version JSON
 // artifacts for workflow downloads and GitHub releases.

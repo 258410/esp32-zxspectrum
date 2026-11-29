@@ -29,13 +29,15 @@ private:
 
   KeyEventType m_keyEvent;
   KeyPressedEventType m_keyPressedEvent;
-  ButtonState m_buttons[6] = {
+  ButtonState m_buttons[8] = {
       {LILKA_BUTTON_UP, JOYK_UP},
       {LILKA_BUTTON_DOWN, JOYK_DOWN},
       {LILKA_BUTTON_LEFT, JOYK_LEFT},
       {LILKA_BUTTON_RIGHT, JOYK_RIGHT},
       {LILKA_BUTTON_A, JOYK_FIRE},
       {LILKA_BUTTON_B, SPECKEY_ENTER},
+      {LILKA_BUTTON_C, SPECKEY_VOLUME_DOWN},
+      {LILKA_BUTTON_D, SPECKEY_VOLUME_UP},
   };
 };
 

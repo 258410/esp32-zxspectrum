@@ -244,7 +244,11 @@ void Renderer::drawMenu() {
     m_tft.drawString("1-Time Travel  2-Snapshot  ENTER-Resume", centerX, 0);
 
     // Draw the volume control
+#ifdef LILKA_BUTTONS
+    const char *volumeText = "<C       Volume       D>";
+#else
     const char *volumeText = "<5       Volume       8>";
+#endif
     Point volumeSize = m_tft.measureString(volumeText);
     int volumeX = (m_tft.width() - volumeSize.x) / 2;
     int volumeY = m_tft.height() - VOLUME_BAR_HEIGHT;

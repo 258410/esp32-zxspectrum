@@ -128,6 +128,23 @@ void EmulatorScreen::updateKey(SpecKeys key, uint8_t state)
 
 void EmulatorScreen::pressKey(SpecKeys key)
 {
+  if (key == SPECKEY_VOLUME_DOWN || key == SPECKEY_VOLUME_UP)
+  {
+    if (m_audioOutput)
+    {
+      if (key == SPECKEY_VOLUME_DOWN)
+      {
+        m_audioOutput->volumeDown();
+      }
+      else
+      {
+        m_audioOutput->volumeUp();
+      }
+      renderer->forceRedraw();
+    }
+    return;
+  }
+
   if (key == SPECKEY_MENU)
   {
     if (renderer->isShowingMenu) {
