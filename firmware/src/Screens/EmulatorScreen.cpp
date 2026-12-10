@@ -32,7 +32,6 @@ void EmulatorScreen::triggerLoadTape()
     ErrorScreen *errorScreen = new ErrorScreen(
         no_sd_card_error,
         m_tft,
-        m_hdmiDisplay,
         m_audioOutput,
         m_files);
     m_navigationStack->push(errorScreen);
@@ -45,21 +44,20 @@ void EmulatorScreen::triggerLoadTape()
     ErrorScreen *errorScreen = new ErrorScreen(
         no_files_error,
         m_tft,
-        m_hdmiDisplay,
         m_audioOutput,
         m_files);
     m_navigationStack->push(errorScreen);
     return;
   }
-  AlphabetPicker<GameFilePickerScreen> *alphabetPicker = new AlphabetPicker<GameFilePickerScreen>("Select Tape File", m_files, m_tft, m_hdmiDisplay, m_audioOutput, "/", tap_extensions, true);
+  AlphabetPicker<GameFilePickerScreen> *alphabetPicker = new AlphabetPicker<GameFilePickerScreen>("Select Tape File", m_files, m_tft, m_audioOutput, "/", tap_extensions, true);
   alphabetPicker->setItems(fileLetterCounts);
   m_navigationStack->push(alphabetPicker);
 }
 
-EmulatorScreen::EmulatorScreen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutput *audioOutput, IFiles *files)
-    : Screen(tft, hdmiDisplay, audioOutput, files)
+EmulatorScreen::EmulatorScreen(Display &tft, AudioOutput *audioOutput, IFiles *files)
+    : Screen(tft, audioOutput, files)
 {
-  renderer = new Renderer(tft, audioOutput, hdmiDisplay);
+  renderer = new Renderer(tft, audioOutput);
   machine = new Machine(renderer, audioOutput, [&]()
                         {
     Serial.println("ROM loading routine hit");
@@ -256,10 +254,10 @@ void EmulatorScreen::pressKey(SpecKeys key)
     else if (key == SPECKEY_2) {
       renderer->isShowingMenu = false;
       // show the save snapshot UI
-      m_navigationStack->push(new SaveSnapshotScreen(m_tft, m_hdmiDisplay, m_audioOutput, machine->getMachine(), m_files));
+      m_navigationStack->push(new SaveSnapshotScreen(m_tft, m_audioOutput, machine->getMachine(), m_files));
     } else if (key == SPECKEY_P) {
       renderer->isShowingMenu = false;
-      m_navigationStack->push(new PokeScreen(m_tft, m_hdmiDisplay, m_audioOutput, machine->getMachine()));
+      m_navigationStack->push(new PokeScreen(m_tft, m_audioOutput, machine->getMachine()));
     } else if (key == SPECKEY_SPACE || key == SPECKEY_ENTER) {
       renderer->isShowingMenu = false;
       machine->resume();

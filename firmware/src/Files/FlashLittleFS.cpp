@@ -16,7 +16,7 @@ FlashLittleFS::FlashLittleFS(const char *mountPoint)
   else
   {
     _isMounted = false;
-    Serial.println("An error occurred while mounting SPIFFS");
+    Serial.println("An error occurred while mounting LittleFS");
   }
 }
 

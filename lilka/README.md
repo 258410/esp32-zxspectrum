@@ -26,8 +26,9 @@ bash ./lilka/build.sh
 The script builds only the firmware and creates
 `firmware/.pio/build/lilka/lilka-zxspectrum-firmware-[version].zip`. The version
 comes from `FIRMWARE_VERSION_STRING` in `firmware/src/version_info.h`. The ZIP
-contains `lilka-zxspectrum-firmware-[version].bin`, the bootloader, partition
-table, `boot_app0.bin`, `flash.sh`, and a flash-layout file with the offsets:
+contains the versioned firmware, a `lilka-zxspectrum.bin` copy for the native
+launcher, the standalone Lua launcher, the bootloader, partition table,
+`boot_app0.bin`, `flash.sh`, and a flash-layout file with the offsets:
 
 | File | Flash offset |
 | --- | --- |
@@ -35,6 +36,12 @@ table, `boot_app0.bin`, `flash.sh`, and a flash-layout file with the offsets:
 | `partitions.bin` | `0x8000` |
 | `boot_app0.bin` | `0xe000` |
 | `lilka-zxspectrum-firmware-[version].bin` | `0x10000` |
+
+`lilka-zxspectrum-launcher.lua` is a separate Keira Lua launcher for this
+firmware. It lists `.z80` files in `/sd/lilka-zxspectrum/z80` and asks which
+game to play. It records the selection, then boots
+`/sd/lilka-zxspectrum/lilka-zxspectrum.bin` without passing a game path; the
+firmware consumes the selection and starts the snapshot.
 
 The script does not build a LittleFS image or flash the device. For Keira OS,
 install `lilka-zxspectrum-firmware-[version].bin` from the archive.
@@ -54,5 +61,6 @@ arguments. The script flashes the bootloader, partition table, boot app, and
 firmware at the listed offsets; it does not erase or replace LittleFS.
 
 CI publishes the standalone Lilka firmware as
-`lilka-zxspectrum-firmware-[version].bin`. The version is generated from the
-latest release tag, build number, and commit hash.
+`lilka-zxspectrum-firmware-[version].bin` and the native-launcher core as
+`lilka-zxspectrum.bin`. The version is generated from the latest release tag,
+build number, and commit hash.

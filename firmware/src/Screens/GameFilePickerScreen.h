@@ -14,13 +14,12 @@ class GameFilePickerScreen : public PickerScreen<FileInfoPtr>
   public:
       GameFilePickerScreen(
           Display &tft,
-          HDMIDisplay *hdmiDisplay,
           AudioOutput *audioOutput,
           IFiles *files,
           bool includeDirectories = false,
           std::string title = "SD Card",
           bool allowTapeFiles = false)
-      : PickerScreen(title, tft, hdmiDisplay, audioOutput, files),
+      : PickerScreen(title, tft, audioOutput, files),
         m_includeDirectories(includeDirectories),
         m_allowTapeFiles(allowTapeFiles) {}
 
@@ -68,7 +67,6 @@ class GameFilePickerScreen : public PickerScreen<FileInfoPtr>
                  "Raw entries: " + std::to_string(rawEntryCount),
                  "Listed: " + std::to_string(entries.size())},
                 m_tft,
-                m_hdmiDisplay,
                 m_audioOutput,
                 m_files);
             m_navigationStack->push(errorScreen);
@@ -76,21 +74,29 @@ class GameFilePickerScreen : public PickerScreen<FileInfoPtr>
           }
 
           GameFilePickerScreen *folderScreen = new GameFilePickerScreen(
-              m_tft, m_hdmiDisplay, m_audioOutput, m_files, true, item->getTitle());
+              m_tft, m_audioOutput, m_files, true, item->getTitle());
           folderScreen->setItems(entries);
           m_navigationStack->push(folderScreen);
           return;
         }
 
         const std::string extension = item->getExtension();
+        const bool isTapeFile = extension == ".tap" || extension == ".tzx";
+        const bool isSnapshotFile = extension == ".z80" || extension == ".sna";
         const bool supportedExtension = m_allowTapeFiles
-            ? extension == ".tap" || extension == ".tzx"
-            : extension == ".z80";
+            ? isTapeFile
+            : isSnapshotFile || isTapeFile;
         if (!supportedExtension) {
+          std::vector<std::string> errorMessages = {"Unsupported file"};
+          if (m_allowTapeFiles) {
+            errorMessages.push_back("Select TAP or TZX");
+          } else {
+            errorMessages.push_back("Select Z80, SNA, TAP");
+            errorMessages.push_back("or TZX");
+          }
           ErrorScreen *errorScreen = new ErrorScreen(
-              {"Unsupported file", m_allowTapeFiles ? "Select TAP or TZX" : "Select Z80"},
+              errorMessages,
               m_tft,
-              m_hdmiDisplay,
               m_audioOutput,
               m_files);
           m_navigationStack->push(errorScreen);
@@ -120,7 +126,7 @@ class GameFilePickerScreen : public PickerScreen<FileInfoPtr>
         }
         Serial.println("Starting new emulator screen");
         drawBusy();
-        emulatorScreen = new EmulatorScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
+        emulatorScreen = new EmulatorScreen(m_tft, m_audioOutput, m_files);
         // TODO - we should pick the machine to run on - 48k or 128k
         // there's no way to know from the file name or the file contents
         emulatorScreen->run(item->getPath(), models_enum::SPECMDL_48K);

@@ -17,10 +17,9 @@ private:
 public:
   SaveSnapshotScreen(
       Display &tft,
-      HDMIDisplay *hdmiDisplay,
       AudioOutput *audioOutput,
       ZXSpectrum *machine,
-      IFiles *files) : machine(machine), Screen(tft, hdmiDisplay, audioOutput, files)
+      IFiles *files) : machine(machine), Screen(tft, audioOutput, files)
   {
   }
 

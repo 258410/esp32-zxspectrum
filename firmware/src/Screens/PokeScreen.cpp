@@ -47,7 +47,7 @@ void PokeScreen::pressKey(SpecKeys key)
       "Z/Delete - Delete character",
       "Enter - poke data",
       "Q/Break - Quit",
-      }, m_tft, m_hdmiDisplay, m_audioOutput));
+      }, m_tft, m_audioOutput));
     break;
   }
   case SPECKEY_Z:

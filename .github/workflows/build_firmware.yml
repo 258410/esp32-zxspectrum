@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'firmware/**'
+      - 'lilka/**'
       - '.github/workflows/build_firmware.yml'
   pull_request:
     paths:
       - 'firmware/**'
+      - 'lilka/**'
       - '.github/workflows/build_firmware.yml'
   release:
     types: [published]
@@ -68,36 +70,7 @@ jobs:
         run: pip install --upgrade platformio
 
       - name: Build PlatformIO Project
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
-            pio run --project-dir firmware -e lilka
-          else
-            pio run --project-dir firmware
-          fi
-        
-      - name: Create version JSON file for Atomic14 Rainbow
-        if: github.event_name != 'release'
-        run: |
-          cat <<EOF > firmware/.pio/build/atomic14-esp32-rainbow-01/version.json
-          {
-            "version": "$VERSION",
-            "commit_hash": "$COMMIT_HASH",
-            "build_number": "$BUILD_NUMBER",
-            "full_version": "$FULL_VERSION"
-          }
-          EOF
-
-      - name: Create version JSON file for Cheap Yellow Display
-        if: github.event_name != 'release'
-        run: |
-          cat <<EOF > firmware/.pio/build/cheap-yellow-display/version.json
-          {
-            "version": "$VERSION",
-            "commit_hash": "$COMMIT_HASH",
-            "build_number": "$BUILD_NUMBER",
-            "full_version": "$FULL_VERSION"
-          }
-          EOF
+        run: pio run --project-dir firmware -e lilka
 
       - name: Create version JSON file for Lilka
         run: |
@@ -110,54 +83,14 @@ jobs:
           }
           EOF
 
-      - name: Rename esp32 rainbow firmware files with version
-        if: github.event_name != 'release'
-        run: |
-          mv firmware/.pio/build/atomic14-esp32-rainbow-01/bootloader.bin firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-bootloader-${FULL_VERSION}.bin
-          mv firmware/.pio/build/atomic14-esp32-rainbow-01/firmware.bin firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-firmware-${FULL_VERSION}.bin
-          mv firmware/.pio/build/atomic14-esp32-rainbow-01/partitions.bin firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-partitions-${FULL_VERSION}.bin
-          mv firmware/.pio/build/atomic14-esp32-rainbow-01/version.json firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-version-${FULL_VERSION}.json
-
-      - name: Rename cheap yellow display firmware files with version
-        if: github.event_name != 'release'
-        run: |
-          mv firmware/.pio/build/cheap-yellow-display/bootloader.bin firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-bootloader-${FULL_VERSION}.bin
-          mv firmware/.pio/build/cheap-yellow-display/firmware.bin firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-firmware-${FULL_VERSION}.bin
-          mv firmware/.pio/build/cheap-yellow-display/partitions.bin firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-partitions-${FULL_VERSION}.bin
-          mv firmware/.pio/build/cheap-yellow-display/version.json firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-version-${FULL_VERSION}.json
-
       - name: Rename Lilka firmware files with version
         run: |
+          cp firmware/.pio/build/lilka/firmware.bin firmware/.pio/build/lilka/lilka-zxspectrum.bin
+          cp lilka/lilka-zxspectrum-launcher.lua firmware/.pio/build/lilka/lilka-zxspectrum-launcher.lua
           mv firmware/.pio/build/lilka/bootloader.bin firmware/.pio/build/lilka/lilka-bootloader-${FULL_VERSION}.bin
           mv firmware/.pio/build/lilka/firmware.bin firmware/.pio/build/lilka/lilka-zxspectrum-firmware-${FULL_VERSION}.bin
           mv firmware/.pio/build/lilka/partitions.bin firmware/.pio/build/lilka/lilka-partitions-${FULL_VERSION}.bin
           mv firmware/.pio/build/lilka/version.json firmware/.pio/build/lilka/lilka-version-${FULL_VERSION}.json
-
-      - name: Upload esp32 rainbow Firmware Artifacts
-        if: github.event_name != 'release'
-        uses: actions/upload-artifact@v4
-        with:
-          name: esp32-rainbow-firmware
-          path: |
-            firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-bootloader-*.bin
-            firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-firmware-*.bin
-            firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-partitions-*.bin
-            firmware/.pio/build/atomic14-esp32-rainbow-01/esp32-rainbow-version-*.json
-          overwrite: true
-          if-no-files-found: error
-
-      - name: Upload CYD Firmware Artifacts
-        if: github.event_name != 'release'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cyd-firmware
-          path: |
-            firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-bootloader-*.bin
-            firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-firmware-*.bin
-            firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-partitions-*.bin
-            firmware/.pio/build/cheap-yellow-display/cheap-yellow-display-version-*.json
-          overwrite: true
-          if-no-files-found: error
 
       - name: Upload Lilka Firmware Artifacts
         uses: actions/upload-artifact@v4
@@ -165,6 +98,8 @@ jobs:
           name: lilka-firmware
           path: |
             firmware/.pio/build/lilka/lilka-bootloader-*.bin
+            firmware/.pio/build/lilka/lilka-zxspectrum.bin
+            firmware/.pio/build/lilka/lilka-zxspectrum-launcher.lua
             firmware/.pio/build/lilka/lilka-zxspectrum-firmware-*.bin
             firmware/.pio/build/lilka/lilka-partitions-*.bin
             firmware/.pio/build/lilka/lilka-version-*.json
@@ -189,6 +124,8 @@ jobs:
         with:
           files: |
             lilka-firmware/lilka-bootloader-*.bin
+            lilka-firmware/lilka-zxspectrum.bin
+            lilka-firmware/lilka-zxspectrum-launcher.lua
             lilka-firmware/lilka-zxspectrum-firmware-*.bin
             lilka-firmware/lilka-partitions-*.bin
             lilka-firmware/lilka-version-*.json

@@ -1,6 +1,5 @@
 /*=====================================================================
- * Open Vega+ Emulator. Handheld ESP32 based hardware with
- * ZX Spectrum emulation
+ * ZX Spectrum emulator firmware for the Lilka handheld
  *
  * (C) 2019 Alvaro Alea Fernandez
  *
@@ -8,46 +7,107 @@
  * the GNU General Public License Version 2
  *
  * Based on the Aspectrum emulator Copyright (c) 2000 Santiago Romero Iglesias
- * Use Adafruit's IL9341 and GFX libraries.
- * Compile as ESP32 Wrover Module
+
  *======================================================================
  */
 #include "Serial.h"
 #include <esp_err.h>
+#include <cerrno>
+#include <cctype>
+#include <cstdio>
+#include <cstring>
 #include <map>
+#include <string>
 #include <vector>
 #include <sstream>
+#include <sys/stat.h>
 #include "SPI.h"
 #include "AudioOutput/I2SOutput.h"
-#include "AudioOutput/PDMOutput.h"
-#include "AudioOutput/DACOutput.h"
-#include "AudioOutput/BuzzerOutput.h"
 #include "Emulator/snaps.h"
 #include "Emulator/spectrum.h"
 #include "Files/Files.h"
 #include "Files/Settings.h"
 #include "Screens/NavigationStack.h"
 #include "Screens/MainMenuScreen.h"
-#include "Input/SerialKeyboard.h"
-#include "Input/Nunchuck.h"
-#include "Input/AdafruitSeeSaw.h"
-#include "Input/TDeckKeyboard.h"
+#include "Screens/EmulatorScreen.h"
+#include "Screens/ErrorScreen.h"
 #include "Input/LilkaButtons.h"
 #include "TFT/TFTDisplay.h"
 #include "TFT/ST7789.h"
-#include "TFT/ILI9341.h"
-#include "TFT/HDMIDisplay.h"
-#ifdef TOUCH_KEYBOARD
-#include "Input/TouchKeyboard.h"
-#endif
-#ifdef TOUCH_KEYBOARD_V2
-#include "Input/TouchKeyboardV2.h"
-#endif
 #include "SerialInterface/PacketHandler.h"
 #include "SerialInterface/SerialTransport.h"
 
 extern "C" bool verifyRollbackLater()
 {
+  return true;
+}
+
+static bool consumeSelectedGame(std::string &gamePath, std::string &error)
+{
+  constexpr const char *selectionPath = "/sdcard/lilka-zxspectrum/selected-game.txt";
+  errno = 0;
+  FILE *selectionFile = std::fopen(selectionPath, "r");
+  if (!selectionFile)
+  {
+    if (errno != ENOENT)
+    {
+      error = "Cannot read game selection";
+    }
+    return false;
+  }
+
+  char filename[256] = {};
+  if (!std::fgets(filename, sizeof(filename), selectionFile))
+  {
+    error = "Empty game selection";
+  }
+  else
+  {
+    filename[std::strcspn(filename, "\r\n")] = '\0';
+    if (std::fgetc(selectionFile) != EOF || std::ferror(selectionFile))
+    {
+      error = "Invalid game selection";
+    }
+  }
+
+  if (std::fclose(selectionFile) != 0 && error.empty())
+  {
+    error = "Cannot close game selection";
+  }
+  if (std::remove(selectionPath) != 0 && error.empty())
+  {
+    error = "Cannot clear game selection";
+  }
+  if (!error.empty())
+  {
+    return false;
+  }
+
+  const size_t filenameLength = std::strlen(filename);
+  if (filenameLength < 4 || std::strchr(filename, '/') || std::strchr(filename, '\\'))
+  {
+    error = "Invalid game filename";
+    return false;
+  }
+
+  char extension[4] = {
+      static_cast<char>(std::tolower(static_cast<unsigned char>(filename[filenameLength - 3]))),
+      static_cast<char>(std::tolower(static_cast<unsigned char>(filename[filenameLength - 2]))),
+      static_cast<char>(std::tolower(static_cast<unsigned char>(filename[filenameLength - 1]))),
+      '\0'};
+  if (filename[filenameLength - 4] != '.' || std::strcmp(extension, "z80") != 0)
+  {
+    error = "Selected file is not Z80";
+    return false;
+  }
+
+  gamePath = std::string("/sdcard/lilka-zxspectrum/z80/") + filename;
+  struct stat gameStatus;
+  if (stat(gamePath.c_str(), &gameStatus) != 0 || !S_ISREG(gameStatus.st_mode))
+  {
+    error = "Selected game not found";
+    return false;
+  }
   return true;
 }
 
@@ -61,18 +121,10 @@ void SerialInterfaceTask(void *arg) {
 
 void setup(void)
 {
-  #ifdef BOARD_POWERON
-  pinMode(BOARD_POWERON, OUTPUT);
-  digitalWrite(BOARD_POWERON, HIGH);
-  #endif
-#if defined(TFT_CS)
   pinMode(TFT_CS, OUTPUT);
   digitalWrite(TFT_CS, HIGH);
-#endif
-#if defined(USE_SDCARD) && defined(SD_CARD_CS)
   pinMode(SD_CARD_CS, OUTPUT);
   digitalWrite(SD_CARD_CS, HIGH);
-#endif
   delay(100);
   Serial.begin(115200);
   // for(int i = 0; i < 5; i++) {
@@ -83,13 +135,7 @@ void setup(void)
   // print out avialable ram
   Serial.printf("Free heap: %d\n", ESP.getFreeHeap());
   Serial.printf("Free PSRAM: %d\n", ESP.getFreePsram());
-  #ifdef POWER_PIN
-  pinMode(POWER_PIN, OUTPUT);
-  digitalWrite(POWER_PIN, POWER_PIN_ON);
-  vTaskDelay(100);
-  #endif
   Serial.println("Starting up");
-  #ifdef TFT_MOSI
   Serial.println("Starting up SPI");
   // Initialize SPI
   spi_bus_config_t buscfg = {
@@ -109,131 +155,61 @@ void setup(void)
   };
   ESP_ERROR_CHECK(spi_bus_initialize(TFT_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO));
   Serial.println("SPI initialized");
-  #endif
-  #ifdef TFT_ST7789
   Display *tft = new ST7789(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
-  #endif
-  #ifdef TFT_ILI9341
-  Display *tft = new ILI9341(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
-  #endif
   // Initialize the shared-bus SD card only after the display has completed startup.
-  SDCard *sdFileSystem = nullptr;
-  #ifdef USE_SDCARD
-    #ifdef USE_SDIO
-      sdFileSystem = new SDCard(SDCard::DEFAULT_MOUNT_POINT, SD_CARD_CLK, SD_CARD_CMD, SD_CARD_D0, SD_CARD_D1, SD_CARD_D2, SD_CARD_D3);
-      // TODO setupUSB(fileSystem);
-    #else
-      #ifdef SD_CARD_MISO
-        sdFileSystem = new SDCard(SDCard::DEFAULT_MOUNT_POINT, SD_CARD_MISO, SD_CARD_MOSI, SD_CARD_CLK, SD_CARD_CS);
-      #else
-        // SD Card shares the SPI bus with the TFT
-        sdFileSystem = new SDCard(SDCard::DEFAULT_MOUNT_POINT, SD_CARD_CS);
-      #endif
-    #endif
-  #endif
+  SDCard *sdFileSystem = new SDCard(
+      SDCard::DEFAULT_MOUNT_POINT,
+      SD_CARD_MISO,
+      SD_CARD_MOSI,
+      SD_CARD_CLK,
+      SD_CARD_CS);
   FilesImplementation<SDCard> *sdFiles = new FilesImplementation<SDCard>(sdFileSystem);
-  FlashLittleFS *spiffsFileSystem = new FlashLittleFS(FlashLittleFS::DEFAULT_MOUNT_POINT);
-  FilesImplementation<FlashLittleFS> *spiffsFiles = new FilesImplementation<FlashLittleFS>(spiffsFileSystem);
+  FlashLittleFS *littleFsFileSystem = new FlashLittleFS(FlashLittleFS::DEFAULT_MOUNT_POINT);
+  FilesImplementation<FlashLittleFS> *littleFsFiles = new FilesImplementation<FlashLittleFS>(littleFsFileSystem);
 
-  IFiles *files = new UnifiedStorage(spiffsFiles, sdFiles);
-  ISettings *settings = new Settings(spiffsFiles);
-  HDMIDisplay *hdmiDisplay = nullptr; // new HDMIDisplay(GPIO_NUM_7);
+  IFiles *files = new UnifiedStorage(littleFsFiles, sdFiles);
+  ISettings *settings = new Settings(littleFsFiles);
   // navigation stack
-  NavigationStack *navigationStack = new NavigationStack(tft, hdmiDisplay);
-  // Audio output
-  AudioOutput *audioOutput = nullptr;
-#ifdef USE_DAC_AUDIO
-  audioOutput = new DACOutput(I2S_NUM_0, settings);
-#endif
-#ifdef BUZZER_GPIO_NUM
-  audioOutput = new BuzzerOutput(BUZZER_GPIO_NUM, settings);
-#endif
-#ifdef PDM_GPIO_NUM
-  // i2s speaker pins
-  i2s_pin_config_t i2s_speaker_pins = {
-      .bck_io_num = I2S_PIN_NO_CHANGE,
-      .ws_io_num = GPIO_NUM_0,
-      .data_out_num = BUZZER_GPIO_NUM,
-      .data_in_num = I2S_PIN_NO_CHANGE};
-  audioOutput = new PDMOutput(I2S_NUM_0, i2s_speaker_pins, settings);
-#endif
-#ifdef I2S_SPEAKER_SERIAL_CLOCK
-#ifdef SPK_MODE
-  pinMode(SPK_MODE, OUTPUT);
-  digitalWrite(SPK_MODE, HIGH);
-#endif
+  NavigationStack *navigationStack = new NavigationStack(tft);
   // i2s speaker pins
   i2s_pin_config_t i2s_speaker_pins = {
       .bck_io_num = I2S_SPEAKER_SERIAL_CLOCK,
       .ws_io_num = I2S_SPEAKER_LEFT_RIGHT_CLOCK,
       .data_out_num = I2S_SPEAKER_SERIAL_DATA,
       .data_in_num = I2S_PIN_NO_CHANGE};
-  audioOutput = new I2SOutput(I2S_NUM_1, i2s_speaker_pins, settings);
-#endif
-#ifdef TOUCH_KEYBOARD
-  TouchKeyboard *touchKeyboard = new TouchKeyboard(
-      [&](SpecKeys key, bool down)
-      {
-        {
-          navigationStack->updateKey(key, down);
-        }
-      });
-  touchKeyboard->calibrate();
-  touchKeyboard->start();
-#endif
-#ifdef TOUCH_KEYBOARD_V2
-  TouchKeyboardV2 *touchKeyboard = new TouchKeyboardV2(
-      [&](SpecKeys key, bool down) 
-      { navigationStack->updateKey(key, down); },
-      [&](SpecKeys key)
-      { navigationStack->pressKey(key); });
-  touchKeyboard->start();
-#endif
-#ifdef LILYGO_T_KEYBOARD
-  TDeckKeyboard *tDeckKeyboard = new TDeckKeyboard([&](SpecKeys key, bool down)
-                                                { navigationStack->updateKey(key, down); },
-                                                [&](SpecKeys key)
-                                                { navigationStack->pressKey(key); });
-  tDeckKeyboard->start();
-#endif
-#ifdef LILKA_BUTTONS
+  AudioOutput *audioOutput = new I2SOutput(I2S_NUM_1, i2s_speaker_pins, settings);
   LilkaButtons *lilkaButtons = new LilkaButtons(
       [&](SpecKeys key, bool down)
       { navigationStack->updateKey(key, down); },
       [&](SpecKeys key)
       { navigationStack->pressKey(key); });
   lilkaButtons->start();
-#endif
-  if (audioOutput) {
-    audioOutput->start(15625);
-  }
+  audioOutput->start(15625);
   // create the directory structure
   if (!files->createDirectory("/snapshots"))
   {
     Serial.println("Failed to create /snapshots directory");
   }
-  MainMenuScreen menuPicker(*tft, hdmiDisplay, audioOutput, files, sdFiles);
+  MainMenuScreen menuPicker(*tft, audioOutput, files, sdFiles);
   navigationStack->push(&menuPicker);
-  // start off the keyboard and feed keys into the active scene
-  // SerialKeyboard *keyboard = new SerialKeyboard([&](SpecKeys key, bool down)
-  //                                               { navigationStack->updateKey(key, down); if (down) { navigationStack->pressKey(key); } });
-
-// start up the nunchuk controller and feed events into the active screen
-#ifdef NUNCHUK_CLOCK
-   Nunchuck *nunchuck = new Nunchuck([&](SpecKeys key, bool down)
-                                    { navigationStack->updateKey(key, down); },
-                                    [&](SpecKeys key)
-                                    { navigationStack->pressKey(key); },
-                                    NUNCHUK_CLOCK, NUNCHUK_DATA);
-#endif
-#ifdef SEESAW_CLOCK
-  // TODO - this seems to hang the system
-  // AdafruitSeeSaw *seeSaw = new AdafruitSeeSaw([&](SpecKeys key, bool down)
-  //                                   { navigationStack->updateKey(key, down); },
-  //                                   [&](SpecKeys key)
-  //                                   { navigationStack->pressKey(key); });
-  // seeSaw->begin(SEESAW_DATA, SEESAW_CLOCK);
-#endif
+  std::string selectedGamePath;
+  std::string selectionError;
+  if (consumeSelectedGame(selectedGamePath, selectionError))
+  {
+    EmulatorScreen *emulatorScreen = new EmulatorScreen(*tft, audioOutput, files);
+    emulatorScreen->run(selectedGamePath, models_enum::SPECMDL_48K);
+    navigationStack->push(emulatorScreen);
+  }
+  else if (!selectionError.empty())
+  {
+    ErrorScreen *errorScreen = new ErrorScreen(
+        {"Game launch failed", selectionError},
+        *tft,
+        audioOutput,
+        files);
+    navigationStack->push(errorScreen);
+  }
+  // Start the serial interface.
   SerialTransport *serialTransport = new SerialTransport();
   PacketHandler *packetHandler = new PacketHandler(*serialTransport);
 

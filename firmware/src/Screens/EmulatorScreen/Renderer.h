@@ -8,13 +8,11 @@
 
 void displayTask(void *pvParameters);
 
-class HDMIDisplay;
 class AudioOutput;
 class Renderer {
 private:
     Display &m_tft;
     AudioOutput *m_audioOutput = nullptr;
-    HDMIDisplay *m_HDMIDisplay = nullptr;
     // holding area for pixels that are sent to the tft display
     uint16_t *pixelBuffer = nullptr;
     // what's currently on the spectrum screen
@@ -60,7 +58,7 @@ private:
     // keep track of how many frames we've drawn
     uint32_t frameCount = 0;
 public:
-    Renderer(Display &tft, AudioOutput *audioOutput, HDMIDisplay *hdmiDisplay): m_tft(tft), m_audioOutput(audioOutput), m_HDMIDisplay(hdmiDisplay) {
+    Renderer(Display &tft, AudioOutput *audioOutput): m_tft(tft), m_audioOutput(audioOutput) {
       // enough for a row of 8 pixels
       pixelBuffer = (uint16_t *)malloc(256 * 8 * sizeof(uint16_t));
       // the spectrum screen is 256x192 pixels

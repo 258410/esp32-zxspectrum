@@ -6,7 +6,7 @@
 #include "AudioOutput.h"
 
 /**
- * Base Class for both the DAC and I2S output
+ * Base class for I2S audio output.
  **/
 class ISettings;
 class I2SBase : public AudioOutput

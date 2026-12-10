@@ -29,10 +29,9 @@ public:
   PickerScreen(
       std::string title,
       Display &tft,
-      HDMIDisplay *hdmiDisplay,
       AudioOutput *audioOutput,
       IFiles *files
-  ) : title(title), Screen(tft, hdmiDisplay, audioOutput, files)
+  ) : title(title), Screen(tft, audioOutput, files)
   {
   }
 

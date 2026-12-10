@@ -14,9 +14,8 @@ public:
   ErrorScreen(
       std::vector<std::string> messages,
       Display &tft,
-      HDMIDisplay *hdmiDisplay,
       AudioOutput *audioOutput,
-      IFiles *files) : m_messages(messages), Screen(tft, hdmiDisplay, audioOutput, files)
+      IFiles *files) : m_messages(messages), Screen(tft, audioOutput, files)
   {
   }
 

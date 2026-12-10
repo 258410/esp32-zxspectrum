@@ -127,8 +127,8 @@ private:
   }
 
 public:
-  TestScreen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutput *audioOutput, IFiles *files)
-    : Screen(tft, hdmiDisplay, audioOutput, files) {}
+  TestScreen(Display &tft, AudioOutput *audioOutput, IFiles *files)
+    : Screen(tft, audioOutput, files) {}
 
   void drawDisplay() {
     drawHSVGradient();

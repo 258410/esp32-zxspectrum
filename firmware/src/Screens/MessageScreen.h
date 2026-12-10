@@ -18,8 +18,7 @@ public:
       std::string title,
       std::vector<std::string> messages,
       Display &tft,
-      HDMIDisplay *hdmiDisplay,
-      AudioOutput *audioOutput) : m_title{title}, m_messages{messages}, Screen(tft, hdmiDisplay, audioOutput, nullptr)
+      AudioOutput *audioOutput) : m_title{title}, m_messages{messages}, Screen(tft, audioOutput, nullptr)
   {
   }
 

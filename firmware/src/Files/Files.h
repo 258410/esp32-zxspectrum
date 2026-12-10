@@ -13,7 +13,6 @@
 #include <cerrno>
 #include <iostream>
 #include "SDCard.h"
-#include "FlashSPIFFS.h"
 #include "FlashLittleFS.h"
 #include <sys/stat.h>
 #include <unistd.h>

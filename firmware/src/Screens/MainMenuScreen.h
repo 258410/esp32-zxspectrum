@@ -30,8 +30,8 @@ private:
   IFiles *m_sdFiles;
 
 public:
-  MainMenuScreen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutput *audioOutput, IFiles *files, IFiles *sdFiles)
-  : PickerScreen("Main Menu", tft, hdmiDisplay, audioOutput, files), m_sdFiles(sdFiles)
+  MainMenuScreen(Display &tft, AudioOutput *audioOutput, IFiles *files, IFiles *sdFiles)
+  : PickerScreen("Main Menu", tft, audioOutput, files), m_sdFiles(sdFiles)
   {
     // Main menu
     MenuItemVector menuItems = {
@@ -58,14 +58,14 @@ public:
 
   void run48K()
   {
-    EmulatorScreen *emulatorScreen = new EmulatorScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
+    EmulatorScreen *emulatorScreen = new EmulatorScreen(m_tft, m_audioOutput, m_files);
     emulatorScreen->run("", models_enum::SPECMDL_48K);
     // touchKeyboard->setToggleMode(true);
     m_navigationStack->push(emulatorScreen);
   }
   void run128K()
   {
-    EmulatorScreen *emulatorScreen = new EmulatorScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
+    EmulatorScreen *emulatorScreen = new EmulatorScreen(m_tft, m_audioOutput, m_files);
     emulatorScreen->run("", models_enum::SPECMDL_128K);
     // touchKeyboard->setToggleMode(true);
     m_navigationStack->push(emulatorScreen);
@@ -79,7 +79,6 @@ public:
       ErrorScreen *errorScreen = new ErrorScreen(
           {"SD Card unavailable", "Check card and try again"},
           m_tft,
-          m_hdmiDisplay,
           m_audioOutput,
           m_files);
       m_navigationStack->push(errorScreen);
@@ -87,15 +86,14 @@ public:
     }
 
     drawBusy();
-    FileInfoVector entries = m_sdFiles->getFileStartingWithPrefix("/", nullptr, {}, true);
-    Serial.printf("SD browser: root entries=%u\n",
+    FileInfoVector entries = m_sdFiles->getFileStartingWithPrefix("/lilka-zxspectrum/z80", nullptr, {}, true);
+    Serial.printf("Lilka-ZXSpectrum games: entries=%u\n",
                   static_cast<unsigned>(entries.size()));
     if (entries.empty())
     {
       ErrorScreen *errorScreen = new ErrorScreen(
-          {"No files found", "in SD Card root"},
+          {"No games found", "Copy .z80 files to", "/lilka-zxspectrum/z80"},
           m_tft,
-          m_hdmiDisplay,
           m_audioOutput,
           m_files);
       m_navigationStack->push(errorScreen);
@@ -103,7 +101,7 @@ public:
     }
 
     GameFilePickerScreen *filePicker = new GameFilePickerScreen(
-        m_tft, m_hdmiDisplay, m_audioOutput, m_sdFiles, true, "SD Card");
+        m_tft, m_audioOutput, m_sdFiles, true, "SD Card");
     filePicker->setItems(entries);
     m_navigationStack->push(filePicker);
   }
@@ -115,7 +113,7 @@ public:
 
   void showAbout()
   {
-    AboutScreen *aboutScreen = new AboutScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
+    AboutScreen *aboutScreen = new AboutScreen(m_tft, m_audioOutput, m_files);
     m_navigationStack->push(aboutScreen);
   }
 };

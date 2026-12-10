@@ -113,9 +113,8 @@ private:
 public:
   AboutScreen(
       Display &tft,
-      HDMIDisplay *hdmiDisplay,
       AudioOutput *audioOutput,
-      IFiles *files) : Screen(tft, hdmiDisplay, audioOutput, files)
+      IFiles *files) : Screen(tft, audioOutput, files)
   {
   }
 
@@ -128,7 +127,7 @@ public:
   {
     // If the 't' key is pressed, go to the test screen
     if (key == SPECKEY_T) {
-      TestScreen *testScreen = new TestScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
+      TestScreen *testScreen = new TestScreen(m_tft, m_audioOutput, m_files);
       m_navigationStack->push(testScreen);
     } else {
       m_navigationStack->pop();

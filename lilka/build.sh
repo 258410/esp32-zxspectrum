@@ -84,15 +84,20 @@ fi
 ARCHIVE="$BUILD_DIR/lilka-zxspectrum-firmware-${FIRMWARE_VERSION}.zip"
 VERSIONED_FIRMWARE_NAME="lilka-zxspectrum-firmware-${FIRMWARE_VERSION}.bin"
 VERSIONED_FIRMWARE_PATH="$BUILD_DIR/$VERSIONED_FIRMWARE_NAME"
+CORE_FIRMWARE_NAME="lilka-zxspectrum.bin"
+CORE_FIRMWARE_PATH="$BUILD_DIR/$CORE_FIRMWARE_NAME"
+cp "$BUILD_DIR/firmware.bin" "$CORE_FIRMWARE_PATH"
 mv "$BUILD_DIR/firmware.bin" "$VERSIONED_FIRMWARE_PATH"
 echo "Packaging firmware and flash files into $ARCHIVE..."
 python - "$ARCHIVE" \
   "$VERSIONED_FIRMWARE_PATH" \
   "$VERSIONED_FIRMWARE_NAME" \
+  "$CORE_FIRMWARE_PATH" \
   "$BUILD_DIR/bootloader.bin" \
   "$BUILD_DIR/partitions.bin" \
   "$BOOT_APP0" \
-  "$SCRIPT_DIR/flash.sh" <<'PY'
+  "$SCRIPT_DIR/flash.sh" \
+  "$SCRIPT_DIR/lilka-zxspectrum-launcher.lua" <<'PY'
 from pathlib import Path
 import sys
 import zipfile
@@ -122,4 +127,5 @@ PY
 
 echo "Build complete:"
 echo "  Firmware: $VERSIONED_FIRMWARE_PATH"
+echo "  Native launcher core: $CORE_FIRMWARE_PATH"
 echo "  Flash package: $ARCHIVE"

@@ -1,5 +1,4 @@
 #include "Renderer.h"
-#include "../../TFT/HDMIDisplay.h"
 #include "../../Emulator/spectrum.h"
 #include "../fonts/GillSans_15_vlw.h"
 #include "../../AudioOutput/AudioOutput.h"
@@ -76,10 +75,6 @@ void Renderer::drawBorder(int startPos, int endPos, int offset, int length, int 
 
 void Renderer::drawScreen()
 {
-  if (m_HDMIDisplay) {
-    m_tft.dmaWait();
-    m_HDMIDisplay->sendSpectrum(currentScreenBuffer, currentBorderColors);
-  }
   drawSpectrumScreen();
   m_tft.startWrite();
   m_tft.dmaWait();

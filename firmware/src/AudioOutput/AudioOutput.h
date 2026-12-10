@@ -3,7 +3,7 @@
 #include "../Files/ISettings.h"
 
 /**
- * Base Class for both the DAC and I2S output
+ * Base class for audio output.
  **/
 class AudioOutput
 {

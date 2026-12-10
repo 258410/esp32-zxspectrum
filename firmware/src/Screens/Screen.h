@@ -8,7 +8,6 @@
 #include "sounds/click.h"
 #include "images/busy.h"
 #include "../TFT/Display.h"
-#include "../TFT/HDMIDisplay.h"
 
 class Display;
 class AudioOutput;
@@ -23,12 +22,11 @@ class Screen {
   protected:
     NavigationStack *m_navigationStack = nullptr;
     Display &m_tft;
-    HDMIDisplay *m_hdmiDisplay = nullptr;
     AudioOutput *m_audioOutput;
     IFiles *m_files;
   public:
-  Screen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutput *audioOutput, IFiles *files) 
-  : m_tft(tft), m_hdmiDisplay(hdmiDisplay), m_audioOutput(audioOutput), m_files(files) {}
+  Screen(Display &tft, AudioOutput *audioOutput, IFiles *files)
+  : m_tft(tft), m_audioOutput(audioOutput), m_files(files) {}
   // input
   virtual void updateKey(SpecKeys key, uint8_t state) {};
   virtual void pressKey(SpecKeys key) {};

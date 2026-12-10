@@ -22,9 +22,8 @@ private:
 public:
   PokeScreen(
       Display &tft,
-      HDMIDisplay *hdmiDisplay,
       AudioOutput *audioOutput,
-      ZXSpectrum *machine) : machine(machine), Screen(tft, hdmiDisplay, audioOutput, nullptr)
+      ZXSpectrum *machine) : machine(machine), Screen(tft, audioOutput, nullptr)
   {
   }
 
